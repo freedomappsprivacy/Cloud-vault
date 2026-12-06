@@ -38,6 +38,13 @@ jobs:
         run: |
           V=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
           export VERSION_NAME="$V-preview" VERSION_CODE="${{ github.run_number }}"
+          # Preview signing key, made for this build only (see README: until
+          # a fixed key is set up, an update may need the old preview removed).
+          export ANDROID_KEYSTORE="$RUNNER_TEMP/preview.keystore" ANDROID_KEY_ALIAS=preview
+          export ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+          export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          keytool -genkeypair -keystore "$ANDROID_KEYSTORE" -alias preview -keyalg RSA -keysize 3072 -validity 10000 \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" -dname "CN=Cloud Vault preview" -noprompt
           gradle -p android assembleRelease --no-daemon
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/CloudVault-android-preview.apk
