@@ -248,7 +248,7 @@ impl Index {
         Ok(idx)
     }
 
-    /// Schema 2 (Dutch names) -> 3 (English) -> 4 (file fingerprints).
+    /// Schema 2 (original names) -> 3 (current names) -> 4 (file fingerprints).
     /// Returns true if anything changed.
     fn upgrade_schema(&mut self) -> Result<bool> {
         let has_sha3: bool = self.conn

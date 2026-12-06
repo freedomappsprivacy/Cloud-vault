@@ -21,9 +21,14 @@ uuid = { version = "1", features = ["v4"] }
 sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
 libc = "0.2"
 image = { version = "0.24", default-features = false, features = ["jpeg", "png"] }
-eframe = { version = "0.27.2", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
-egui_extras = { version = "0.27.2", default-features = false }
+eframe = { version = "0.27.2", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"], optional = true }
+egui_extras = { version = "0.27.2", default-features = false, optional = true }
 unicode-normalization = "0.1"
+
+[features]
+default = ["gui"]
+# The desktop window. Off for the Android library, which has its own interface.
+gui = ["dep:eframe", "dep:egui_extras"]
 
 [lib]
 name = "vault"
@@ -32,6 +37,7 @@ path = "src/lib.rs"
 [[bin]]
 name = "vault"
 path = "src/main.rs"
+required-features = ["gui"]
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }

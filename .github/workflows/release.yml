@@ -79,3 +79,44 @@ jobs:
             fi
           fi
           gh release upload "$TAG" dist/* --clobber
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Rust core for Android
+        run: |
+          cargo install cargo-ndk --locked
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cd android/rust
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o ../app/src/main/jniLibs build --release
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: APK
+        run: |
+          V=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
+          export VERSION_NAME="$V-preview" VERSION_CODE="${{ github.run_number }}"
+          gradle -p android assembleRelease --no-daemon
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/CloudVault-android-preview.apk
+          (cd dist && sha256sum CloudVault-android-preview.apk > SHA256SUMS-android)
+      - name: Sign (build provenance)
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*"
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/* --clobber

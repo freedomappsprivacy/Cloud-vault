@@ -105,7 +105,7 @@ Reordering, dropping, duplicating or truncating chunks is detected through `i` a
 u32 path_len | path (UTF-8, max 4096) | data
 ```
 
-For a vault file, `path` is the original relative folder (e.g. `Practice/2023/Kees de Vries/`) and
+For a vault file, `path` is the original relative folder (e.g. `Practice/2023/Mary Clark/`) and
 `data` is a 7z archive (already-compressed types stored, others LZMA2 level 3). Entries are files
 only, with `/`-separated paths relative to the dossier folder; folders are implied by the paths.
 Vault 0.5 to 0.6.3 also wrote folder entries without the folder attribute; readers should treat an

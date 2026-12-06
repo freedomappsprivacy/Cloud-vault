@@ -277,7 +277,7 @@ fn real_linux_040_files_still_open() {
     fs::remove_dir_all(out).ok();
 }
 
-/// Real files from Vault 0.5.1 (format v2, Dutch index schema). Must NEVER fail.
+/// Real files from Vault 0.5.1 (format v2, first index schema). Must NEVER fail.
 #[test]
 fn real_vault_051_files_still_open() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data");
@@ -290,7 +290,7 @@ fn real_vault_051_files_still_open() {
     check_restored(&base.join("linux-0.4.0/original"), &out);
     let ix = Index::open(&base.join("vault-0.5.1/vault/index.db"), &c, &[]).unwrap();
     assert_eq!(ix.loaded_format, IndexFormat::V2);
-    assert!(ix.dirty, "Dutch schema should be upgraded");
+    assert!(ix.dirty, "old schema should be upgraded");
     let ds = ix.dossiers().unwrap();
     assert!(ds.iter().any(|d| d.name == "Jaap Jansen" && d.category.as_deref() == Some("2020")));
     assert!(ds.iter().any(|d| d.kind == "loose" && d.name.ends_with("(loose files)")), "{:?}", ds.iter().map(|d| (&d.name, &d.kind)).collect::<Vec<_>>());

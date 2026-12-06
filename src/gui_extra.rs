@@ -201,7 +201,7 @@ impl App {
                         ui.label("years (0 = off)");
                     });
                     hint(ui, "Marks dossiers not changed for that long, in the index window ('Past retention'). Nothing is \
-                              deleted automatically. Example: Dutch medical records are generally kept 20 years.");
+                              deleted automatically. Check the retention period that applies to you.");
                 }
                 None => hint(ui, "Unlock with all three passwords to set the access log and retention reminder."),
             }

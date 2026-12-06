@@ -667,7 +667,7 @@ impl App {
     }
 
     fn load_settings(&mut self) {
-        // English file; fall back to the Dutch one from 0.5.x.
+        // Current file name; fall back to the one used by 0.5.x.
         let text = settings_path("settings.txt").and_then(|p| std::fs::read_to_string(p).ok())
             .or_else(|| settings_path("instellingen.txt").and_then(|p| std::fs::read_to_string(p).ok()));
         let Some(t) = text else { return };

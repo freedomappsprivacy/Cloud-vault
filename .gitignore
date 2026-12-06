@@ -6,3 +6,9 @@
 runtime-x86_64
 *.AppImage
 /fuzz/corpus
+/android/rust/target
+/android/.gradle
+/android/build
+/android/app/build
+/android/app/src/main/jniLibs
+/android/local.properties

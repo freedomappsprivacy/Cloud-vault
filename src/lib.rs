@@ -2,6 +2,7 @@
 pub mod cli;
 pub mod crypto;
 pub mod crypto3;
+#[cfg(feature = "gui")]
 pub mod gui;
 pub mod index;
 pub mod keys;

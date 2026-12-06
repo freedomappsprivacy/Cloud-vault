@@ -15,6 +15,8 @@ Quantum-resistant · Open source · No account · No internet · Works on any Li
 &nbsp;
 [![Download single file](https://img.shields.io/badge/Download-Single%20file%20(no%20install)-0969da?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/freedomappsprivacy/Cloud-vault/releases/latest/download/vault-linux-x86_64)
 
+[![Download Android preview](https://img.shields.io/badge/Android-Preview%20(in%20development)-d9be7c?style=for-the-badge&logo=android&logoColor=white)](https://github.com/freedomappsprivacy/Cloud-vault/releases/latest/download/CloudVault-android-preview.apk)
+
 [All downloads and checksums](https://github.com/freedomappsprivacy/Cloud-vault/releases/latest) ·
 Windows and macOS: coming later
 
@@ -52,6 +54,25 @@ your USB stick.
 > **Status: beta.** Carefully tested (see [AUDIT.md](AUDIT.md)), not yet reviewed by an independent
 > cryptographer. Keep a backup of your originals until you trust it.
 
+## Android (preview, under development)
+
+The Android app opens the same vault folders as the desktop program, with the same encryption
+core: browse and search the index, view pictures and text, restore a dossier to Download, and
+encrypt a folder from your phone. It has no internet permission.
+
+> **Early preview.** It has had far less testing than the desktop program. Keep backups of your
+> originals and of your vault folder. Install it by opening the downloaded `.apk` (allow "install
+> unknown apps" for your browser). The app asks for "All files access" so it can read vault folders
+> anywhere on the phone. Until releases are signed with a fixed key, an update may require
+> uninstalling the previous preview first (your vault folder is not affected).
+
+## Disclaimer
+
+Cloud Vault is free software, provided "as is", without warranty of any kind (see [LICENSE](LICENSE)).
+It is beta software that has not yet been reviewed by an independent cryptographer. You are
+responsible for keeping backups and for complying with the laws that apply to the data you store.
+If you lose your passwords, your files cannot be recovered by anyone.
+
 <details>
 <summary><b>Screenshots</b></summary>
 
@@ -68,10 +89,10 @@ Anything you want to keep private for a long time, offline or in someone else's 
   patient files, X-rays, scans, letters. Optional access log and retention reminder.
 - **Client files**: lawyers, accountants, notaries, bookkeepers, coaches, HR (personnel files).
 - **Businesses that have to keep ID copies or customer records**: keep them encrypted per customer.
-  Store only what the law allows. In the Netherlands, for example, only a few kinds of organisation
-  (banks, employers, notaries, government) may keep a full copy; others, such as telecom companies,
-  must mask the photo and the citizen service number (BSN), and often noting the document type and
-  number is enough. The government's KopieID app makes a masked copy.
+  Store only what the law where you work allows: in many countries only a few kinds of organisation
+  (banks, employers, notaries, government) may keep a full copy of an ID document, others must mask
+  the photo and the national identification number, and often noting the document type and number
+  is enough.
 - **Photographers, studios, video makers**: client shoots and raw footage, also very large files.
 - **Journalists, researchers, NGOs**: interview recordings, source material, research data.
 - **Family archives**: photos, videos and scans in the cloud, encrypted before they leave your PC.
@@ -130,13 +151,13 @@ With "Category > person" (default):
 
     Practice/
       2023/                 <- category
-        Kees de Vries/      <- one .vault per person (everything inside, including subfolders)
-        Anna Bakker/
+        Mary Clark/      <- one .vault per person (everything inside, including subfolders)
+        Paul Lewis/
         overview.xlsx       <- loose files: together one extra .vault "2023 (loose files)"
       2024/
-        Mo Haddad/
+        Lisa Moore/
 
-The preview photo is an image with the same name as the dossier (e.g. `Kees de Vries.jpg`),
+The preview photo is an image with the same name as the dossier (e.g. `Mary Clark.jpg`),
 otherwise the first image. Size is configurable (off, 64 to 192 px, about 2 to 10 KB each).
 
 ## Passwords
