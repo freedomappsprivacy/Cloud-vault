@@ -1,15 +1,64 @@
-# Vault
+<div align="center">
 
-Offline encrypted vault for files at rest. It packs each folder (a patient, a client, a year of
-family photos) into one encrypted `.vault` file and keeps an encrypted index of what is where, with a
-small photo per dossier. Because every dossier is its own file with a random name, you can keep the
-vault folder in any cloud and download only the dossier you need: the index tells you which file it
-is. A free alternative to tools like Cryptomator, with an index on top.
-No internet, no account, no root. Free and open source (GPL-3.0).
+<img src="assets/vault.png" width="96" alt="Cloud Vault logo">
 
-> **Status: beta.** Not yet reviewed by an independent cryptographer. Keep a backup of your
-> originals until you trust it. Reviews and issues are very welcome, see [SPEC.md](SPEC.md) and
-> what was already checked in [AUDIT.md](AUDIT.md).
+# Cloud Vault
+
+**Free, offline file encryption with an encrypted index. Keep your files private on your PC, on a
+USB stick or in any cloud, and find any file in seconds.**
+
+Quantum-resistant · Open source · No account · No internet · Works on any Linux, even live USB
+
+<br>
+
+[![Download AppImage](https://img.shields.io/badge/Download-Linux%20AppImage-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/freedomappsprivacy/Cloud-vault/releases/latest/download/Vault-x86_64.AppImage)
+&nbsp;
+[![Download single file](https://img.shields.io/badge/Download-Single%20file%20(no%20install)-0969da?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/freedomappsprivacy/Cloud-vault/releases/latest/download/vault-linux-x86_64)
+
+[All downloads and checksums](https://github.com/freedomappsprivacy/Cloud-vault/releases/latest) ·
+Windows and macOS: coming later
+
+[![CI](https://github.com/freedomappsprivacy/Cloud-vault/actions/workflows/ci.yml/badge.svg)](https://github.com/freedomappsprivacy/Cloud-vault/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
+<img src="docs/screenshots/detail.png" width="820" alt="Cloud Vault: encrypted index with dossiers, photos and details">
+
+</div>
+
+## How it works, in 30 seconds
+
+1. Pick a folder, for example `Clients`, `Patients` or `Family photos`.
+2. Cloud Vault turns every subfolder (a person, a client, an album) into **one encrypted file**
+   with a random name. Your originals are never touched.
+3. An **encrypted index** remembers what is where, with names, notes, labels and a small preview.
+4. Put the vault folder anywhere: your PC, a USB stick, Google Drive, Dropbox, OneDrive,
+   Nextcloud. The cloud only sees random file names and encrypted data.
+5. Need one client's files? Search the index, download that one `.vault` file, restore it.
+
+It is a free alternative to tools like Cryptomator and VeraCrypt containers, with a searchable
+index on top and strong, quantum-resistant encryption.
+
+## Install (no technical knowledge needed)
+
+1. Click the green **Download Linux AppImage** button above.
+2. Right-click the downloaded file > **Properties** > **Permissions** > tick
+   **Allow executing file as program**. (Or in a terminal: `chmod +x Vault-x86_64.AppImage`)
+3. Double-click it. Choose **Create new vault**, pick a folder, choose three passwords. Done.
+
+If the AppImage does not start (some live systems lack FUSE), use the blue **single file** download
+the same way. Nothing is installed, no root needed. Settings > *Make portable* keeps everything on
+your USB stick.
+
+> **Status: beta.** Carefully tested (see [AUDIT.md](AUDIT.md)), not yet reviewed by an independent
+> cryptographer. Keep a backup of your originals until you trust it.
+
+<details>
+<summary><b>Screenshots</b></summary>
+
+<img src="docs/screenshots/table.png" width="820" alt="Table view of the encrypted index">
+<img src="docs/screenshots/unlock.png" width="820" alt="Unlock screen with three passwords">
+
+</details>
 
 ## What you can use it for
 
@@ -34,7 +83,7 @@ Anything you want to keep private for a long time, offline or in someone else's 
 ## Features
 
 - **Folder layout aware.** Pick a main folder: first-level subfolders (e.g. `2023`, `2024`) become
-  categories, the folders inside them (e.g. `Jaap Jansen`) become dossiers. Restoring brings back the
+  categories, the folders inside them (e.g. `John Doe`) become dossiers. Restoring brings back the
   exact structure. Originals are never deleted, existing files are never overwritten.
 - **Three ciphers in a cascade**: AES-256-GCM, XChaCha20 and Serpent-256, plus HMAC-SHA3-512.
   Symmetric only, so no known quantum attack breaks it (Grover's algorithm halves the strength:
@@ -181,12 +230,13 @@ recover files if the program is ever unavailable:
 
 ## Verify a download
 
-Every release comes with `SHA256SUMS` and, when signed, `SHA256SUMS.minisig`. Check before you trust
-an encryption tool you downloaded:
+Every release is built by GitHub from the published source code, not on someone's PC, and comes
+with `SHA256SUMS`. GitHub also signs each file with a build-provenance attestation that proves which
+source and which build produced it. To check a download:
 
 ```
 sha256sum -c SHA256SUMS --ignore-missing
-minisign -Vm SHA256SUMS -p vault.pub     # vault.pub: the public key published in this repository
+gh attestation verify Vault-x86_64.AppImage --repo freedomappsprivacy/Cloud-vault
 ```
 
 ## License

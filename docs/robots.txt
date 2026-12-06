@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://freedomappsprivacy.github.io/Cloud-vault/sitemap.xml

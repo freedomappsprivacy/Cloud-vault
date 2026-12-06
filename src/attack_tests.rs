@@ -31,7 +31,7 @@ fn tmp(name: &str) -> PathBuf {
 
 /// A small practice with two patients, encrypted with an index.
 fn practice(r: &Path) -> (PathBuf, PathBuf, Shared) {
-    for (p, c) in [("Practice/2020/Jaap Jansen/notes.txt", "jaap's notes"), ("Practice/2020/Piet Pannekoek/notes.txt", "piet's notes")] {
+    for (p, c) in [("Practice/2020/John Doe/notes.txt", "john's notes"), ("Practice/2020/Jane Smith/notes.txt", "jane's notes")] {
         let f = r.join(p);
         fs::create_dir_all(f.parent().unwrap()).unwrap();
         fs::write(f, c).unwrap();
@@ -97,10 +97,10 @@ fn b_swapped_vault_files_are_detected() {
     let r = tmp("swap");
     let (vault, ixp, c) = practice(&r);
     let mut ix = Index::open(&ixp, &c, &[]).unwrap();
-    let (jaap, piet) = (token_of(&ix, "Jaap Jansen"), token_of(&ix, "Piet Pannekoek"));
+    let (john, jane) = (token_of(&ix, "John Doe"), token_of(&ix, "Jane Smith"));
     // attacker: copy Piet's file over Jaap's
-    fs::copy(ops::vault_path(&vault, &piet), ops::vault_path(&vault, &jaap)).unwrap();
-    let files = [ops::vault_path(&vault, &jaap)];
+    fs::copy(ops::vault_path(&vault, &jane), ops::vault_path(&vault, &john)).unwrap();
+    let files = [ops::vault_path(&vault, &john)];
     let rep = ops::decrypt_files(&files, &r.join("out"), &c, &[], Some(&mut ix), &TempCfg::memory(), None, &mut noop()).unwrap();
     assert_eq!(rep.failed.len(), 1, "a swapped file was restored without warning: {:?}", rep.restored);
     let v = ops::verify_with_index(&files, &c, &[], &ix, None, &mut noop());
@@ -115,17 +115,17 @@ fn b_rolled_back_vault_file_is_detected() {
     let r = tmp("rollback");
     let (vault, ixp, c) = practice(&r);
     let ix = Index::open(&ixp, &c, &[]).unwrap();
-    let jaap = token_of(&ix, "Jaap Jansen");
-    let old = fs::read(ops::vault_path(&vault, &jaap)).unwrap();
+    let john = token_of(&ix, "John Doe");
+    let old = fs::read(ops::vault_path(&vault, &john)).unwrap();
     // Re-encrypt the same dossier later (new content), as convert would.
-    fs::write(r.join("Practice/2020/Jaap Jansen/new.txt"), b"new").unwrap();
+    fs::write(r.join("Practice/2020/John Doe/new.txt"), b"new").unwrap();
     let mut ix = ix;
-    ops::add_to_dossier(&r.join("Practice/2020/Jaap Jansen/new.txt"), &ix.dossiers().unwrap().into_iter().find(|d| d.name == "Jaap Jansen").unwrap().id,
+    ops::add_to_dossier(&r.join("Practice/2020/John Doe/new.txt"), &ix.dossiers().unwrap().into_iter().find(|d| d.name == "John Doe").unwrap().id,
                         &vault, &mut ix, &c, FAST, crate::thumbs::ThumbCfg { px: 0, quality: 70 }, &TempCfg::memory()).unwrap();
     // Simulate rollback of a file whose content the index knows: overwrite with a
     // different valid file of the same dossier.
-    let toks: Vec<String> = ix.dossiers().unwrap().into_iter().find(|d| d.name == "Jaap Jansen").unwrap().files.iter().map(|f| f.token.clone()).collect();
-    let newer = toks.iter().find(|t| **t != jaap).unwrap().clone();
+    let toks: Vec<String> = ix.dossiers().unwrap().into_iter().find(|d| d.name == "John Doe").unwrap().files.iter().map(|f| f.token.clone()).collect();
+    let newer = toks.iter().find(|t| **t != john).unwrap().clone();
     fs::write(ops::vault_path(&vault, &newer), &old).unwrap();
     let v = ops::verify_with_index(&[ops::vault_path(&vault, &newer)], &c, &[], &ix, None, &mut noop());
     assert_eq!(v.failed.len(), 1, "an older file put back in place was not noticed");
@@ -227,7 +227,7 @@ fn d_planted_heavy_key_settings_refused_quickly() {
 /// The converted files must still restore through the index.
 #[test]
 fn e_convert_without_index_save_still_restores() {
-    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/vault-0.5.1/kluis");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/vault-0.5.1/vault");
     let r = tmp("convcrash");
     let vault = r.join("vault");
     fs::create_dir_all(&vault).unwrap();
@@ -281,7 +281,7 @@ fn e_convert_without_index_save_still_restores() {
 /// converted file is really in the vault folder (crash safety net).
 #[test]
 fn e_old_copy_not_offered_without_converted_twin() {
-    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/vault-0.5.1/kluis");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/vault-0.5.1/vault");
     let r = tmp("twin");
     let vault = r.join("vault");
     fs::create_dir_all(&vault).unwrap();
@@ -390,7 +390,7 @@ fn change_passwords_complete_and_resumable() {
     assert_eq!(bad.failed.len(), 5, "some files still open with the old passwords");
     let good = ops::decrypt_files(&files, &r.join("o2"), &new, &[], Some(&mut ix), &TempCfg::memory(), None, &mut noop()).unwrap();
     assert!(good.failed.is_empty(), "{:?}", good.failed);
-    assert_eq!(fs::read_to_string(r.join("o2/Practice/2020/Jaap Jansen/notes.txt")).unwrap(), "jaap's notes");
+    assert_eq!(fs::read_to_string(r.join("o2/Practice/2020/John Doe/notes.txt")).unwrap(), "john's notes");
     assert_eq!(fs::read_to_string(r.join("o2/More/2021/Cor/a.txt")).unwrap(), "Cor");
     fs::remove_dir_all(r).ok();
 }
@@ -401,28 +401,28 @@ fn options_mirror_extract_log_retention() {
     let (vault, ixp, c) = practice(&r);
     let mut ix = Index::open(&ixp, &c, &[]).unwrap();
     // extract one file without restoring
-    let tok = token_of(&ix, "Jaap Jansen");
+    let tok = token_of(&ix, "John Doe");
     let mut out = Vec::new();
     ops::extract_one(&vault.join(format!("{tok}.vault")), "notes.txt", &c, &[], &TempCfg::memory(), &mut out, 1 << 20).unwrap();
-    assert_eq!(out, b"jaap's notes");
+    assert_eq!(out, b"john's notes");
     let mut out2 = Vec::new();
     ops::extract_one(&vault.join(format!("{tok}.vault")), "notes.txt", &c, &[], &TempCfg::memory(), &mut out2, u64::MAX).unwrap();
-    assert_eq!(out2, b"jaap's notes", "no limit must not mean empty");
+    assert_eq!(out2, b"john's notes", "no limit must not mean empty");
     assert!(ops::extract_one(&vault.join(format!("{tok}.vault")), "nope.txt", &c, &[], &TempCfg::memory(), &mut Vec::new(), 1 << 20).is_err());
     assert!(ops::extract_one(&vault.join(format!("{tok}.vault")), "notes.txt", &c, &[], &TempCfg::memory(), &mut Vec::new(), 3).is_err(),
             "size limit not applied");
     // access log: off by default, on when asked
-    ix.log("view", "Jaap Jansen", "notes.txt");
+    ix.log("view", "John Doe", "notes.txt");
     assert!(ix.access_log(10).unwrap().is_empty());
     ix.set_option("access_log", "1").unwrap();
-    ix.log("view", "Jaap Jansen", "notes.txt");
-    ix.log("restore", "Piet Pannekoek", "");
+    ix.log("view", "John Doe", "notes.txt");
+    ix.log("restore", "Jane Smith", "");
     let l = ix.access_log(10).unwrap();
-    assert_eq!((l[0].1.as_str(), l[1].2.as_str()), ("restore", "Jaap Jansen"));
+    assert_eq!((l[0].1.as_str(), l[1].2.as_str()), ("restore", "John Doe"));
     // retention: nothing is old yet; a dossier last changed long ago is
     ix.set_option("retention_years", "20").unwrap();
     assert!(ix.past_retention().unwrap().is_empty());
-    ix.conn.execute("UPDATE dossiers SET updated_at = '1999-01-01 00:00:00' WHERE name = 'Piet Pannekoek'", []).unwrap();
+    ix.conn.execute("UPDATE dossiers SET updated_at = '1999-01-01 00:00:00' WHERE name = 'Jane Smith'", []).unwrap();
     assert_eq!(ix.past_retention().unwrap().len(), 1);
     ix.save(&c, FAST).unwrap();
     // options survive saving (they live in the encrypted index)

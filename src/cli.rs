@@ -25,9 +25,9 @@ Without arguments: open the window.
 
 Layout (counted from the folder you pick, which is level 1):
   1  whole       one .vault for the whole folder
-  2  subfolders  one .vault per subfolder                    (Practice/Jaap Jansen)
+  2  subfolders  one .vault per subfolder                    (Practice/John Doe)
   3  category    subfolders are categories, one .vault per person inside
-                 (Practice/2020/Jaap Jansen)  <- default
+                 (Practice/2020/John Doe)  <- default
 Loose files above that level go together into an extra .vault for that folder.
 Originals are never deleted.
 

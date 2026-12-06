@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Vault: free, quantum-resistant file encryption for the cloud and offline</title>
+<meta name="description" content="Cloud Vault encrypts every folder into one file with a random name, plus an encrypted searchable index. Free and open source Cryptomator alternative for Linux. AES-256, XChaCha20, Serpent, Argon2id. Works offline, on USB and in any cloud.">
+<meta name="keywords" content="file encryption, encrypted cloud storage, Cryptomator alternative, VeraCrypt alternative, quantum resistant encryption, post-quantum, encrypt files Linux, AppImage, Tails, privacy, GDPR, encrypt patient records, encrypt client files, open source">
+<link rel="canonical" href="https://freedomappsprivacy.github.io/Cloud-vault/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cloud Vault: free, quantum-resistant file encryption">
+<meta property="og:description" content="Encrypt each folder into one file, keep an encrypted index, store it anywhere. Open source, offline, no account.">
+<meta property="og:image" content="https://freedomappsprivacy.github.io/Cloud-vault/screenshots/detail.png">
+<meta property="og:url" content="https://freedomappsprivacy.github.io/Cloud-vault/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="vault.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Cloud Vault",
+  "operatingSystem": "Linux",
+  "applicationCategory": "SecurityApplication",
+  "description": "Free, open source, quantum-resistant file encryption with an encrypted searchable index. Works offline, on USB sticks and in any cloud.",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "downloadUrl": "https://github.com/freedomappsprivacy/Cloud-vault/releases/latest",
+  "screenshot": "https://freedomappsprivacy.github.io/Cloud-vault/screenshots/detail.png"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Is Cloud Vault free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is free and open source under the GPL-3.0 license, with no account, no subscription and no internet connection needed."}},
+    {"@type": "Question", "name": "Is Cloud Vault quantum resistant?", "acceptedAnswer": {"@type": "Answer", "text": "It uses only symmetric encryption (AES-256, XChaCha20 and Serpent-256 with 256-bit keys). No known quantum algorithm breaks these; Grover's algorithm at most halves the key strength, which leaves 128 bits."}},
+    {"@type": "Question", "name": "How is it different from Cryptomator?", "acceptedAnswer": {"@type": "Answer", "text": "Cloud Vault packs each folder into one encrypted file and keeps an encrypted, searchable index with names, notes, labels and preview photos, so you can find and download just the one file you need from the cloud."}},
+    {"@type": "Question", "name": "Does it work on Tails or a live USB?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Everything is streamed with a few MiB of memory and no temporary files, and a portable mode keeps the settings on the USB stick."}}
+  ]
+}
+</script>
+<style>
+  :root { --bg:#0f1116; --panel:#1b1f29; --text:#e6e3da; --muted:#9a9a9f; --gold:#d9be7c; --green:#2ea44f; --blue:#0969da; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Ubuntu,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  a { color:var(--gold); }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+  header { text-align:center; padding:56px 0 32px; }
+  header img.logo { width:88px; height:88px; }
+  h1 { font-size:2.6rem; margin:10px 0 6px; letter-spacing:.02em; color:var(--gold); }
+  .tag { font-size:1.2rem; max-width:720px; margin:0 auto 10px; }
+  .chips { color:var(--muted); font-size:.95rem; margin-bottom:26px; }
+  .btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:15px 26px; border-radius:10px; font-weight:600; font-size:1.05rem; color:#fff; text-decoration:none; }
+  .btn.green { background:var(--green); } .btn.blue { background:var(--blue); }
+  .btn small { display:block; font-weight:400; font-size:.8rem; opacity:.9; }
+  .sub { color:var(--muted); font-size:.9rem; margin-top:12px; }
+  .shot { display:block; width:100%; max-width:920px; margin:36px auto 0; border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,.5); }
+  section { padding:40px 0; }
+  h2 { color:var(--gold); font-size:1.6rem; margin:0 0 18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+  .card { background:var(--panel); border-radius:12px; padding:18px 18px 10px; }
+  .card h3 { margin:0 0 6px; font-size:1.05rem; }
+  .card p { margin:0 0 8px; color:#cfccc4; font-size:.95rem; }
+  ol.steps { background:var(--panel); border-radius:12px; padding:18px 18px 18px 40px; }
+  ol.steps li { margin:6px 0; }
+  details { background:var(--panel); border-radius:10px; padding:12px 16px; margin:10px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  footer { color:var(--muted); text-align:center; padding:40px 0 60px; font-size:.9rem; }
+  code { background:#000; padding:1px 6px; border-radius:4px; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <img class="logo" src="vault.png" alt="Cloud Vault logo">
+  <h1>Cloud Vault</h1>
+  <p class="tag">Free, offline file encryption with an encrypted index. Keep your files private on your
+    PC, a USB stick or in any cloud, and find any file in seconds.</p>
+  <p class="chips">Quantum-resistant · Open source · No account · No internet · Any Linux, even live USB</p>
+  <div class="btns">
+    <a class="btn green" href="https://github.com/freedomappsprivacy/Cloud-vault/releases/latest/download/Vault-x86_64.AppImage">
+      Download for Linux<small>AppImage, recommended</small></a>
+    <a class="btn blue" href="https://github.com/freedomappsprivacy/Cloud-vault/releases/latest/download/vault-linux-x86_64">
+      Single file<small>for live systems, no install</small></a>
+  </div>
+  <p class="sub"><a href="https://github.com/freedomappsprivacy/Cloud-vault/releases/latest">All downloads and checksums</a> ·
+    <a href="https://github.com/freedomappsprivacy/Cloud-vault">Source code</a> · Windows and macOS: coming later</p>
+  <img class="shot" src="screenshots/detail.png" alt="Cloud Vault showing an encrypted index of dossiers with preview photos">
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Pick a folder, for example <b>Clients</b>, <b>Patients</b> or <b>Family photos</b>.</li>
+      <li>Every subfolder (a person, a client, an album) becomes <b>one encrypted file</b> with a random name. Your originals are never touched.</li>
+      <li>An <b>encrypted index</b> remembers what is where: names, notes, labels and a small preview.</li>
+      <li>Put the vault folder anywhere: Google Drive, Dropbox, OneDrive, Nextcloud, a USB stick. The cloud only sees random names and encrypted data.</li>
+      <li>Need one client's files? Search the index, download that one file, restore it.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Install in three clicks</h2>
+    <ol class="steps">
+      <li>Click <b>Download for Linux</b>.</li>
+      <li>Right-click the file &gt; <b>Properties</b> &gt; <b>Permissions</b> &gt; tick <b>Allow executing file as program</b>.</li>
+      <li>Double-click it, choose <b>Create new vault</b>, pick a folder and three passwords. Done.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Who it is for</h2>
+    <div class="grid">
+      <div class="card"><h3>Healthcare</h3><p>Dental and medical practices, therapists: patient files, X-rays, letters. Optional access log and retention reminder.</p></div>
+      <div class="card"><h3>Client files</h3><p>Lawyers, accountants, notaries, coaches, HR: one encrypted file per client.</p></div>
+      <div class="card"><h3>Families</h3><p>Photos and videos in the cloud, encrypted before they leave your PC. Download one album, not everything.</p></div>
+      <div class="card"><h3>Creators and journalists</h3><p>Raw footage, interviews and sources. Files of any size, even 6 GB videos.</p></div>
+      <div class="card"><h3>Personal papers</h3><p>Passports, insurance, wills, tax files: safe for decades.</p></div>
+      <div class="card"><h3>Privacy systems</h3><p>Runs on Tails, Kali, Whonix, Qubes and any live USB, with a portable mode.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Security</h2>
+    <div class="grid">
+      <div class="card"><h3>Three ciphers</h3><p>AES-256-GCM, XChaCha20 and Serpent-256 in a cascade, plus HMAC-SHA3-512. All must be broken at once.</p></div>
+      <div class="card"><h3>Quantum-resistant</h3><p>Symmetric encryption only, 256-bit keys. No known quantum attack breaks it.</p></div>
+      <div class="card"><h3>Strong passwords</h3><p>Argon2id with 256 MB or 1 GB of memory per guess. The index needs a third password.</p></div>
+      <div class="card"><h3>Tested in the open</h3><p>Fuzzing, timing checks, crash and power-cut tests, an independent second implementation. See the <a href="https://github.com/freedomappsprivacy/Cloud-vault/blob/main/AUDIT.md">audit report</a>.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <details><summary>Is it really free?</summary><p>Yes. Free and open source (GPL-3.0). No account, no subscription, no internet connection.</p></details>
+    <details><summary>How is it different from Cryptomator?</summary><p>Cloud Vault packs each folder into one encrypted file and keeps an encrypted, searchable index with names, notes, labels and preview photos. You see what is where without downloading everything.</p></details>
+    <details><summary>What if I forget my passwords?</summary><p>Without them nobody can open your files, not even the makers. You can make an optional recovery kit: split a recovery key over trusted people (for example any 2 of 3).</p></details>
+    <details><summary>Can I still open my files in 20 years?</summary><p>The file format is fully documented, and an independent Python reader is included, so your files stay readable even without the app.</p></details>
+    <details><summary>Is it safe to trust?</summary><p>It is beta and not yet reviewed by an independent cryptographer. Every release is built by GitHub from the public source and signed. Keep a backup of your originals until you trust it.</p></details>
+  </section>
+</main>
+
+<footer class="wrap">
+  Cloud Vault is free software under the GPL-3.0 license ·
+  <a href="https://github.com/freedomappsprivacy/Cloud-vault">GitHub</a> ·
+  <a href="https://github.com/freedomappsprivacy">freedomappsprivacy</a>
+</footer>
+</body>
+</html>

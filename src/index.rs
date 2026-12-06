@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS dossiers (
     id          TEXT PRIMARY KEY,
     category_id INTEGER REFERENCES categories(id),
     name        TEXT NOT NULL,
-    source_path TEXT NOT NULL,           -- relative path, e.g. Practice/2020/Jaap Jansen
+    source_path TEXT NOT NULL,           -- relative path, e.g. Practice/2020/John Doe
     kind        TEXT NOT NULL DEFAULT 'dossier',   -- 'dossier' or 'loose'
     note        TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL,

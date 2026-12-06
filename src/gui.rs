@@ -1511,7 +1511,7 @@ impl App {
         ui.add_space(18.0);
         ui.vertical_centered(|ui| {
             ui.label(RichText::new("VAULT").size(34.0).monospace().strong().color(pal(ui).accent));
-            hint(ui, "Offline encrypted vault for dossiers");
+            hint(ui, "Encrypted vault for your files, offline or in the cloud");
         });
         ui.add_space(14.0);
         card(ui, |ui| {
@@ -1741,7 +1741,7 @@ impl App {
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
                         ui.label("Name");
-                        ui.add(egui::TextEdit::singleline(&mut self.new_name).hint_text("e.g. Jaap Jansen").desired_width(220.0 * z));
+                        ui.add(egui::TextEdit::singleline(&mut self.new_name).hint_text("e.g. John Doe").desired_width(220.0 * z));
                         ui.label("Category");
                         ui.add(egui::TextEdit::singleline(&mut self.new_cat).hint_text("e.g. 2025").desired_width(140.0 * z));
                         if primary(ui, !self.new_name.trim().is_empty(), "Create").clicked() {
@@ -2263,8 +2263,8 @@ impl App {
             ui.horizontal(|ui| {
                 ui.add_sized([130.0, 24.0], egui::Label::new("Layout"));
                 ui.vertical(|ui| {
-                    ui.radio_value(&mut self.depth, Depth::CategoryPerson, "Category > person      Main / 2020 / Jaap Jansen   (recommended)");
-                    ui.radio_value(&mut self.depth, Depth::Sub, "One per subfolder      Main / Jaap Jansen");
+                    ui.radio_value(&mut self.depth, Depth::CategoryPerson, "Category > person      Main / 2020 / John Doe   (recommended)");
+                    ui.radio_value(&mut self.depth, Depth::Sub, "One per subfolder      Main / John Doe");
                     ui.radio_value(&mut self.depth, Depth::Whole, "Whole folder as one file");
                 });
             });
@@ -2368,7 +2368,7 @@ impl App {
             if let Some(d) = &dos {
                 ui.radio_value(&mut self.restore_scope, 2, format!("Selected dossier: {} ({} file(s))", d.name, dos_files.len()));
             }
-            hint(ui, "Select a category or dossier in the index. The folder structure (e.g. Practice/2020/Jaap Jansen) comes back \
+            hint(ui, "Select a category or dossier in the index. The folder structure (e.g. Practice/2020/John Doe) comes back \
                       under the restore folder; existing files are never overwritten.");
         });
         let files = match self.restore_scope {
@@ -2598,7 +2598,7 @@ impl App {
                     }
                 });
             });
-            hint(ui, "Uses a photo with the same name as the dossier first (e.g. 'Jaap Jansen.jpg'), otherwise the first photo.");
+            hint(ui, "Uses a photo with the same name as the dossier first (e.g. 'John Doe.jpg'), otherwise the first photo.");
         });
         ui.add_space(8.0);
         card(ui, |ui| {

@@ -1,0 +1,81 @@
+name: Release
+
+# Push a tag like v0.7.0 to build, sign and publish a release.
+# GitHub builds everything from the tagged source and signs it with a
+# build-provenance attestation (no private key to manage). Anyone can check a
+# download with:
+#   gh attestation verify Vault-x86_64.AppImage --repo freedomappsprivacy/Cloud-vault
+# Attestations need a public repository (or GitHub Enterprise); while the
+# repository is private the release is made without them. After making the
+# repository public, re-run this workflow to add them.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.7.0"
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools libxkbcommon-dev libgl1-mesa-dev libxcursor-dev libxrandr-dev libxi-dev libwayland-dev
+          pip3 install --user ziglang==0.13.0
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+      - name: Tests
+        run: cargo test --release
+      - name: Build (runs on Linux with glibc 2.17 or newer)
+        run: |
+          cargo install cargo-zigbuild --locked
+          cargo zigbuild --release --target x86_64-unknown-linux-gnu.2.17
+      - name: AppImage and release files
+        run: |
+          V=$(grep '^version' Cargo.toml | head -1 | cut -d'"' -f2)
+          [ "v$V" = "$TAG" ] || { echo "Tag $TAG does not match Cargo.toml version $V"; exit 1; }
+          sh build-appimage.sh
+          mkdir dist
+          cp "Vault-$V-x86_64.AppImage" dist/
+          cp "Vault-$V-x86_64.AppImage" dist/Vault-x86_64.AppImage
+          cp target/x86_64-unknown-linux-gnu/release/vault "dist/vault-$V-linux-x86_64"
+          cp target/x86_64-unknown-linux-gnu/release/vault dist/vault-linux-x86_64
+          cp tools/vault3_decrypt.py dist/
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Sign (build provenance)
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="docs/release-notes/$TAG.md"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            if [ -f "$NOTES" ]; then
+              gh release create "$TAG" --title "Vault ${TAG#v}" --notes-file "$NOTES"
+            else
+              gh release create "$TAG" --title "Vault ${TAG#v}" --generate-notes
+            fi
+          fi
+          gh release upload "$TAG" dist/* --clobber

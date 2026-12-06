@@ -2,7 +2,7 @@
 //!
 //! Which photo:
 //! 1. an image with (almost) the same name as the dossier,
-//!    e.g. "Jaap Jansen.jpg" or "jaap_jansen.png" in folder "Jaap Jansen";
+//!    e.g. "John Doe.jpg" or "john_doe.png" in folder "John Doe";
 //! 2. otherwise the first image in the dossier (like the old apps did).
 
 use crate::pack::{Item, Job};

@@ -423,7 +423,7 @@ pub struct DecryptReport {
 }
 
 /// Restores .vault files into `dest`. The folder structure stored in the
-/// file (e.g. `Practice/2020/Jaap Jansen/`) comes back under `dest`.
+/// file (e.g. `Practice/2020/John Doe/`) comes back under `dest`.
 #[allow(clippy::too_many_arguments)]
 pub fn decrypt_files(files: &[PathBuf], dest: &Path, creds: &Creds, v1: &[Kdf], mut index: Option<&mut Index>,
                      temp: &TempCfg, cancel: Option<&AtomicBool>, progress: Progress) -> Result<DecryptReport> {

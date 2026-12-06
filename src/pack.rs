@@ -20,7 +20,7 @@ pub struct Item {
 /// One future .vault file.
 #[derive(Clone, Debug)]
 pub struct Job {
-    /// Path stored inside the .vault, e.g. `Practice/2020/Jaap Jansen/`.
+    /// Path stored inside the .vault, e.g. `Practice/2020/John Doe/`.
     /// Restoring puts the content back exactly there.
     pub rel: String,
     pub category: Option<String>,

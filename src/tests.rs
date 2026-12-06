@@ -34,10 +34,10 @@ fn opts(depth: Depth, temp: TempCfg) -> EncryptOptions<'static> {
 
 fn tree(root: &Path) {
     for (p, c) in [
-        ("Practice/2020/Jaap Jansen/intake.txt", "jaap"),
-        ("Practice/2020/Jaap Jansen/photo/xray.bin", "xray"),
-        ("Practice/2020/Piet Pannekoek/note.txt", "piet"),
-        ("Practice/2021/Janneke Jansen/letter.txt", "janneke"),
+        ("Practice/2020/John Doe/intake.txt", "john"),
+        ("Practice/2020/John Doe/photo/xray.bin", "xray"),
+        ("Practice/2020/Jane Smith/note.txt", "jane"),
+        ("Practice/2021/Emily Doe/letter.txt", "emily"),
         ("Practice/2021/loose.txt", "loose"),
         ("Practice/list.txt", "top"),
     ] {
@@ -68,10 +68,10 @@ fn plan_category_person() {
     let v: Vec<(String, Option<String>, String, bool)> = jobs.iter().map(|j| (j.rel.clone(), j.category.clone(), j.name.clone(), j.loose)).collect();
     assert_eq!(v, vec![
         ("Practice/".into(), None, "Practice (loose files)".into(), true),
-        ("Practice/2020/Jaap Jansen/".into(), Some("2020".into()), "Jaap Jansen".into(), false),
-        ("Practice/2020/Piet Pannekoek/".into(), Some("2020".into()), "Piet Pannekoek".into(), false),
+        ("Practice/2020/Jane Smith/".into(), Some("2020".into()), "Jane Smith".into(), false),
+        ("Practice/2020/John Doe/".into(), Some("2020".into()), "John Doe".into(), false),
         ("Practice/2021/".into(), Some("2021".into()), "2021 (loose files)".into(), true),
-        ("Practice/2021/Janneke Jansen/".into(), Some("2021".into()), "Janneke Jansen".into(), false),
+        ("Practice/2021/Emily Doe/".into(), Some("2021".into()), "Emily Doe".into(), false),
     ]);
     fs::remove_dir_all(r).ok();
 }
@@ -97,10 +97,10 @@ fn roundtrip(temp: TempCfg) {
     assert_eq!(ix2.loaded_format, IndexFormat::V3);
     let cats = ix2.categories().unwrap();
     assert!(cats.iter().any(|(c, n)| c.as_deref() == Some("2020") && *n == 2));
-    let jaap = ix2.dossiers().unwrap().into_iter().find(|d| d.name == "Jaap Jansen").unwrap();
-    assert_eq!(jaap.labels, vec!["test".to_string()]);
-    assert_eq!(jaap.files[0].format, 3);
-    assert_eq!(ix2.contents(&jaap.files[0].token).unwrap().len(), 2);
+    let john = ix2.dossiers().unwrap().into_iter().find(|d| d.name == "John Doe").unwrap();
+    assert_eq!(john.labels, vec!["test".to_string()]);
+    assert_eq!(john.files[0].format, 3);
+    assert_eq!(ix2.contents(&john.files[0].token).unwrap().len(), 2);
     for bad in [Creds::new(b"wrong-password-1", P2, P3), Creds::new(P1, b"wrong-password-2", P3), Creds::new(P1, P2, b"wrong-password-3")] {
         assert!(Index::open(&ixp, &bad, &[Kdf::STANDARD]).is_err());
     }
@@ -109,7 +109,7 @@ fn roundtrip(temp: TempCfg) {
     let files = ops::list_vaults(&vault).unwrap();
     let d = ops::decrypt_files(&files, &out, &creds(), &[], None, &temp, None, &mut noop()).unwrap();
     assert!(d.failed.is_empty(), "{:?}", d.failed);
-    assert_eq!(fs::read_to_string(out.join("Practice/2020/Jaap Jansen/photo/xray.bin")).unwrap(), "xray");
+    assert_eq!(fs::read_to_string(out.join("Practice/2020/John Doe/photo/xray.bin")).unwrap(), "xray");
     assert_eq!(fs::read_to_string(out.join("Practice/2021/loose.txt")).unwrap(), "loose");
     // Restoring again never overwrites.
     ops::decrypt_files(&files, &out, &c, &[], None, &temp, None, &mut noop()).unwrap();
@@ -122,7 +122,7 @@ fn roundtrip(temp: TempCfg) {
     let v = ops::verify_files(&files, &c, &[], None, &mut noop());
     assert_eq!(v.ok, 5);
     // Originals are still there; no leftovers in the temp folder or vault.
-    assert!(r.join("Practice/2020/Jaap Jansen/intake.txt").exists());
+    assert!(r.join("Practice/2020/John Doe/intake.txt").exists());
     if temp.dir.exists() {
         assert_eq!(fs::read_dir(&temp.dir).unwrap().count(), 0, "temp folder must be empty");
     }
@@ -265,12 +265,12 @@ fn check_restored(orig: &Path, out: &Path) {
 fn real_linux_040_files_still_open() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/linux-0.4.0");
     let out = tmp("real040");
-    let files = ops::list_vaults(&base.join("kluis")).unwrap();
+    let files = ops::list_vaults(&base.join("vault")).unwrap();
     assert_eq!(files.len(), 5);
     let c = Creds::new(b"test-een-111", b"test-twee-222", b"test-drie-333");
     let rep = ops::decrypt_files(&files, &out, &c, &ops::v1_order(None), None, &TempCfg::default(), None, &mut noop()).unwrap();
     assert!(rep.failed.is_empty(), "{:?}", rep.failed);
-    check_restored(&base.join("origineel"), &out);
+    check_restored(&base.join("original"), &out);
     let ix = Index::open(&base.join("index.db"), &c, &ops::v1_order(None)).unwrap();
     assert_eq!(ix.loaded_format, IndexFormat::V1);
     assert!(ix.dossiers().unwrap().iter().any(|d| d.name == "Jaap Jansen" && d.category.as_deref() == Some("2020")));
@@ -282,13 +282,13 @@ fn real_linux_040_files_still_open() {
 fn real_vault_051_files_still_open() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data");
     let out = tmp("real051");
-    let files = ops::list_vaults(&base.join("vault-0.5.1/kluis")).unwrap();
+    let files = ops::list_vaults(&base.join("vault-0.5.1/vault")).unwrap();
     assert_eq!(files.len(), 5);
     let c = Creds::new(b"test-een-111", b"test-twee-222", b"test-drie-333");
     let rep = ops::decrypt_files(&files, &out, &c, &[], None, &TempCfg::memory(), None, &mut noop()).unwrap();
     assert!(rep.failed.is_empty(), "{:?}", rep.failed);
-    check_restored(&base.join("linux-0.4.0/origineel"), &out);
-    let ix = Index::open(&base.join("vault-0.5.1/kluis/index.db"), &c, &[]).unwrap();
+    check_restored(&base.join("linux-0.4.0/original"), &out);
+    let ix = Index::open(&base.join("vault-0.5.1/vault/index.db"), &c, &[]).unwrap();
     assert_eq!(ix.loaded_format, IndexFormat::V2);
     assert!(ix.dirty, "Dutch schema should be upgraded");
     let ds = ix.dossiers().unwrap();
@@ -302,14 +302,14 @@ fn real_vault_051_files_still_open() {
 fn real_vault_06_files_still_open() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data");
     let out = tmp("real06");
-    let files = ops::list_vaults(&base.join("vault-0.6/kluis")).unwrap();
+    let files = ops::list_vaults(&base.join("vault-0.6/vault")).unwrap();
     assert_eq!(files.len(), 5);
     assert!(files.iter().all(|f| ops::file_format(f) == 3));
     let c = Creds::new(b"test-een-111", b"test-twee-222", b"test-drie-333");
     let rep = ops::decrypt_files(&files, &out, &c, &[], None, &TempCfg::memory(), None, &mut noop()).unwrap();
     assert!(rep.failed.is_empty(), "{:?}", rep.failed);
-    check_restored(&base.join("linux-0.4.0/origineel"), &out);
-    let ix = Index::open(&base.join("vault-0.6/kluis/index.db"), &c, &[]).unwrap();
+    check_restored(&base.join("linux-0.4.0/original"), &out);
+    let ix = Index::open(&base.join("vault-0.6/vault/index.db"), &c, &[]).unwrap();
     assert_eq!(ix.loaded_format, IndexFormat::V3);
     assert!(ix.dossiers().unwrap().iter().any(|d| d.name == "Jaap Jansen" && d.category.as_deref() == Some("2020")));
     fs::remove_dir_all(out).ok();
@@ -318,7 +318,7 @@ fn real_vault_06_files_still_open() {
 /// Copy of the real 0.4.0 and 0.5.1 vaults converted to v3, index saved as v3.
 #[test]
 fn convert_real_old_vaults_to_v3() {
-    for (dir, ix_name) in [("linux-0.4.0/kluis", "../index.db"), ("vault-0.5.1/kluis", "index.db")] {
+    for (dir, ix_name) in [("linux-0.4.0/vault", "../index.db"), ("vault-0.5.1/vault", "index.db")] {
         let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data").join(dir);
         let r = tmp("convert");
         let vault = r.join("vault");
@@ -339,7 +339,7 @@ fn convert_real_old_vaults_to_v3() {
         let out = r.join("out");
         let rep = ops::decrypt_files(&ops::list_vaults(&vault).unwrap(), &out, &c, &[], None, &TempCfg::memory(), None, &mut noop()).unwrap();
         assert!(rep.failed.is_empty());
-        check_restored(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/linux-0.4.0/origineel"), &out);
+        check_restored(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data/linux-0.4.0/original"), &out);
         // Old weak copies are found, wiped, and the vault still opens afterwards.
         let ixp = vault.join("index.db");
         let old = ops::old_backups(&vault, Some(&ixp));
@@ -369,13 +369,13 @@ fn links_are_not_followed_when_reading() {
 #[test]
 fn thumbnail_prefers_same_name() {
     let r = tmp("thumb");
-    let d = r.join("Jaap Jansen");
+    let d = r.join("John Doe");
     fs::create_dir_all(&d).unwrap();
     let img = |p: &Path, c: [u8; 3]| image::RgbImage::from_pixel(50, 40, image::Rgb(c)).save(p).unwrap();
     img(&d.join("aaa_first.png"), [255, 0, 0]);
-    img(&d.join("jaap_jansen.jpg"), [0, 0, 255]);
+    img(&d.join("john_doe.jpg"), [0, 0, 255]);
     let job = pack::plan(&d, Depth::Whole).unwrap().remove(0);
-    assert_eq!(crate::thumbs::pick(&job).unwrap().name, "jaap_jansen.jpg");
+    assert_eq!(crate::thumbs::pick(&job).unwrap().name, "john_doe.jpg");
     let small = crate::thumbs::first_thumbnail(&job, crate::thumbs::ThumbCfg { px: 64, quality: 70 }).unwrap();
     let big = crate::thumbs::first_thumbnail(&job, crate::thumbs::ThumbCfg { px: 192, quality: 70 }).unwrap();
     assert!(small.len() < big.len());
@@ -393,9 +393,9 @@ fn manual_edits_and_small_index() {
     let c = creds();
     let mem = TempCfg::memory();
     let mut ix = Index::create(&ixp).unwrap();
-    let did = ix.new_dossier(Some("2025"), "New Patiënt").unwrap();
+    let did = ix.new_dossier(Some("2025"), "New Patient Zoë").unwrap();
     let th = crate::thumbs::ThumbCfg::DEFAULT;
-    let (tok, n) = ops::add_to_dossier(&r.join("Practice/2020/Jaap Jansen"), &did, &vault, &mut ix, &c, FAST, th, &mem).unwrap();
+    let (tok, n) = ops::add_to_dossier(&r.join("Practice/2020/John Doe"), &did, &vault, &mut ix, &c, FAST, th, &mem).unwrap();
     assert_eq!(n, 2);
     let (_, n2) = ops::add_to_dossier(&r.join("Practice/list.txt"), &did, &vault, &mut ix, &c, FAST, th, &mem).unwrap();
     assert_eq!(n2, 1);
@@ -412,8 +412,8 @@ fn manual_edits_and_small_index() {
     // Restoring lands under the dossier path.
     let out = r.join("out");
     ops::decrypt_files(&ops::list_vaults(&vault).unwrap(), &out, &c, &[], None, &mem, None, &mut noop()).unwrap();
-    assert!(out.join("2025/New Patiënt/Jaap Jansen/intake.txt").exists());
-    assert!(out.join("2025/New Patiënt/list.txt").exists());
+    assert!(out.join("2025/New Patient Zoë/John Doe/intake.txt").exists());
+    assert!(out.join("2025/New Patient Zoë/list.txt").exists());
     // Deleting only removes the index entry.
     let mut ix3 = ix2;
     let toks = ix3.delete_dossier(&other).unwrap();
@@ -443,9 +443,9 @@ fn dump_fuzz_seeds() {
         fs::create_dir_all(&d).unwrap();
         fs::write(d.join(name), b).unwrap();
     };
-    for (tag, dir, ix) in [("v1", "tests_data/linux-0.4.0/kluis", "tests_data/linux-0.4.0/index.db"),
-                           ("v2", "tests_data/vault-0.5.1/kluis", "tests_data/vault-0.5.1/kluis/index.db"),
-                           ("v3", "tests_data/vault-0.6/kluis", "tests_data/vault-0.6/kluis/index.db")] {
+    for (tag, dir, ix) in [("v1", "tests_data/linux-0.4.0/vault", "tests_data/linux-0.4.0/index.db"),
+                           ("v2", "tests_data/vault-0.5.1/vault", "tests_data/vault-0.5.1/vault/index.db"),
+                           ("v3", "tests_data/vault-0.6/vault", "tests_data/vault-0.6/vault/index.db")] {
         for (i, f) in ops::list_vaults(&root.join(dir)).unwrap().iter().enumerate() {
             let raw = fs::read(f).unwrap();
             put(if tag == "v3" { "v3_reader" } else { "legacy_reader" }, &format!("{tag}-file-{i}"), &raw);

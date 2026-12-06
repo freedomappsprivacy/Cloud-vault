@@ -5,7 +5,7 @@
 set -e
 RUNTIME_URL=https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
 RUNTIME_SHA256=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
-[ -f runtime-x86_64 ] || curl -fsSL -o runtime-x86_64 "$RUNTIME_URL"
+[ -f runtime-x86_64 ] || cp tools/appimage/runtime-x86_64 runtime-x86_64 2>/dev/null || curl -fsSL -o runtime-x86_64 "$RUNTIME_URL"
 if ! echo "$RUNTIME_SHA256  runtime-x86_64" | sha256sum -c --quiet; then
   echo "runtime-x86_64 does not match the pinned hash. If upstream released a new runtime, check it and update RUNTIME_SHA256." >&2
   exit 1
