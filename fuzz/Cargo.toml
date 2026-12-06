@@ -1,0 +1,54 @@
+[package]
+name = "vault-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+vault = { path = ".." }
+zeroize = "1"
+
+[workspace]
+
+[lints.rust]
+unexpected_cfgs = { level = "allow" }
+
+[profile.release]
+debug = 1
+opt-level = 3
+debug-assertions = true
+overflow-checks = true
+
+[[bin]]
+name = "v3_reader"
+path = "fuzz_targets/v3_reader.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "legacy_reader"
+path = "fuzz_targets/legacy_reader.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "archive"
+path = "fuzz_targets/archive.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "index_db"
+path = "fuzz_targets/index_db.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "tamper"
+path = "fuzz_targets/tamper.rs"
+test = false
+doc = false

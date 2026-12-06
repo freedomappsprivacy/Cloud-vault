@@ -1,0 +1,61 @@
+[package]
+name = "vault"
+version = "0.7.0"
+license = "GPL-3.0-or-later"
+edition = "2024"
+
+[dependencies]
+aes-gcm = { version = "0.10", features = ["zeroize"] }
+aes = { version = "0.8", features = ["zeroize"] }
+chacha20 = { version = "0.9", features = ["zeroize"] }
+argon2 = { version = "0.5", features = ["zeroize"] }
+hkdf = "0.12"
+hmac = "0.12"
+sha3 = "0.10"
+rand = "0.8"
+zeroize = "1"
+subtle = "2"
+anyhow = "1"
+rusqlite = { version = "0.43", features = ["bundled", "serialize"] }
+uuid = { version = "1", features = ["v4"] }
+sevenz-rust2 = { version = "0.27", default-features = false, features = ["compress"] }
+libc = "0.2"
+image = { version = "0.24", default-features = false, features = ["jpeg", "png"] }
+eframe = { version = "0.27.2", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+egui_extras = { version = "0.27.2", default-features = false }
+unicode-normalization = "0.1"
+
+[lib]
+name = "vault"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vault"
+path = "src/main.rs"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+
+[dev-dependencies]
+# Reference implementation, only to prove our fast Serpent gives identical output.
+serpent = "0.5"
+ctr = "0.9"
+blobby = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+# Quick optimised builds for mutation testing (cargo mutants --profile mutants).
+[profile.mutants]
+inherits = "release"
+opt-level = 1
+debug-assertions = true
+overflow-checks = true
+lto = false
+codegen-units = 16
+incremental = true
+strip = false

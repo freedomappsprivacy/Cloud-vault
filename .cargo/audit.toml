@@ -1,0 +1,5 @@
+[advisories]
+# webbrowser 0.8 (via egui-winit 0.27): argument injection through $BROWSER when a
+# program opens a URL. Vault never opens URLs (no hyperlinks anywhere), so this
+# code path is unreachable. Removed when the GUI moves to a newer egui.
+ignore = ["RUSTSEC-2026-0257"]
