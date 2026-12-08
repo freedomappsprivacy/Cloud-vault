@@ -21,6 +21,8 @@ Without arguments: open the window.
   vault verify  <vault-folder|file.vault>  check that every file opens and is undamaged
   vault convert <vault-folder> [index.db]  convert old (v1/v2) files to v3
   vault list    <index.db>                 show the index
+  vault convert-index <index.db>           convert an old (v1/v2) database once to the
+                                           new format; the original is kept as a backup
   vault info    <file.vault|index.db>      show format version (no password needed)
 
 Layout (counted from the folder you pick, which is level 1):
@@ -202,6 +204,23 @@ pub fn run(args: &[String]) -> Result<i32> {
                 println!("The old files are still in {}", b.display());
             }
             Ok(if rep.failed.is_empty() { 0 } else { 2 })
+        }
+        Some("convert-index") => {
+            let Some(p) = args.get(1).map(PathBuf::from) else {
+                bail!("usage: vault convert-index <index.db>");
+            };
+            let p1 = pw("VAULT_PW1", "Password 1")?;
+            let p2 = pw("VAULT_PW2", "Password 2")?;
+            let p3 = pw("VAULT_PW3", "Password 3 (index)")?;
+            let creds = Creds::new(p1.as_bytes(), p2.as_bytes(), p3.as_bytes());
+            let mut ix = Index::open(&p, &creds, &v1)?;
+            let up = ops::upgrade_index(&mut ix, &creds, kdf)?;
+            if up.from.is_none() {
+                println!("This database already uses the current format; nothing to do.");
+            } else {
+                println!("{}", up.message());
+            }
+            Ok(0)
         }
         Some("list") => {
             let p = Path::new(args.get(1).map(|s| s.as_str()).unwrap_or("index.db"));

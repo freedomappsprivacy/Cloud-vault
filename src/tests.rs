@@ -504,3 +504,53 @@ fn archives_have_no_folder_entries() {
     assert_eq!(fs::read(out.join("Person/xrays/2024/pano.png")).unwrap(), b"png");
     fs::remove_dir_all(r).ok();
 }
+
+/// An old database opened ON ITS OWN (no .vault files anywhere near it) is
+/// converted once to v3, keeping names, vault file names, contents lists and
+/// preview images; the original stays byte-for-byte as a backup.
+#[test]
+fn old_database_alone_is_converted_once() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests_data");
+    let c = Creds::new(b"test-een-111", b"test-twee-222", b"test-drie-333");
+    for (src, ver) in [("linux-0.4.0/index.db", 1u8), ("vault-0.5.1/vault/index.db", 2u8)] {
+        let dir = tmp("dbalone");
+        let db = dir.join("my old database.db");
+        let original = fs::read(base.join(src)).unwrap();
+        fs::write(&db, &original).unwrap();
+        // No vault files: the password probe must succeed without checking anything.
+        let probe = ops::probe_passwords(&dir, &c, &ops::v1_order(None)).unwrap();
+        assert!(!probe.verified);
+
+        let mut before = Index::open(&db, &c, &ops::v1_order(None)).unwrap();
+        let ds_before = before.dossiers().unwrap();
+        let thumbs_before = before.thumb_stats().unwrap();
+        let contents_before: Vec<_> = ds_before.iter().flat_map(|d| d.files.iter())
+            .map(|f| (f.token.clone(), f.stored_path.clone(), before.contents(&f.token).unwrap())).collect();
+        assert!(thumbs_before.0 > 0, "fixture should have a preview image");
+
+        let up = ops::upgrade_index(&mut before, &c, FAST).unwrap();
+        assert_eq!(up.from, Some(ver));
+        let bak = up.backup.clone().unwrap();
+        assert_eq!(fs::read(&bak).unwrap(), original, "original must be kept unchanged");
+        assert!(up.message().contains("preview"));
+
+        let after = Index::open(&db, &c, &[]).unwrap();
+        assert_eq!(after.loaded_format, IndexFormat::V3);
+        let ds_after = after.dossiers().unwrap();
+        let names = |v: &Vec<crate::index::Dossier>| {
+            let mut n: Vec<_> = v.iter().map(|d| (d.category.clone(), d.name.clone(), d.has_thumb)).collect();
+            n.sort();
+            n
+        };
+        assert_eq!(names(&ds_before), names(&ds_after));
+        assert_eq!(after.thumb_stats().unwrap(), thumbs_before);
+        for (tok, sp, cont) in &contents_before {
+            assert_eq!(after.stored_path(tok).as_deref(), Some(sp.as_str()));
+            assert_eq!(&after.contents(tok).unwrap(), cont);
+        }
+        // Second time: already current, nothing happens.
+        let mut again = Index::open(&db, &c, &[]).unwrap();
+        assert!(ops::upgrade_index(&mut again, &c, FAST).unwrap().from.is_none());
+        fs::remove_dir_all(dir).ok();
+    }
+}

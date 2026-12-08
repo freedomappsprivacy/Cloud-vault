@@ -299,7 +299,12 @@ impl Browser {
         if start.is_empty() || !cwd.is_dir() {
             cwd = home;
         }
-        let typed = if target == Target::IndexFile { "index.db".into() } else { String::new() };
+        let typed = if target == Target::IndexFile {
+            let p = Path::new(start);
+            if p.is_file() { p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() } else { "index.db".into() }
+        } else {
+            String::new()
+        };
         let mut b = Browser { target, cwd, typed, entries: vec![], show_hidden: false, error: None };
         b.refresh();
         b
@@ -948,12 +953,37 @@ impl App {
     }
 
     fn start_open(&mut self) {
-        let vd = PathBuf::from(self.vault_dir.trim());
-        if self.vault_dir.trim().is_empty() {
+        let creating = self.creating;
+        // An index (database) file the user picked themselves. It may live
+        // anywhere and can be opened on its own, without any .vault files.
+        let explicit_index = !creating && !self.index_path.trim().is_empty();
+        if creating && self.vault_dir.trim().is_empty() {
             return self.set_status(S_BAD, "Choose a vault folder first.");
         }
-        if !self.creating && !vd.is_dir() {
-            return self.set_status(S_BAD, "The vault folder does not exist. Choose 'Create new vault' to make one.");
+        if !creating && self.vault_dir.trim().is_empty() && !explicit_index {
+            return self.set_status(S_BAD, "Choose a vault folder, a database file, or both.");
+        }
+        if explicit_index {
+            let ip = PathBuf::from(self.index_path.trim());
+            if !ops::regular_file(&ip) {
+                return self.set_status(S_BAD, format!("The database file does not exist (or is not a normal file): {}", ip.display()));
+            }
+            if self.pw3.is_empty() {
+                return self.set_status(S_BAD, "Password 3 is needed to open a database file.");
+            }
+            if self.vault_dir.trim().is_empty() {
+                // Database on its own: new .vault files go next to it.
+                if let Some(parent) = ip.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    self.vault_dir = parent.to_string_lossy().into_owned();
+                } else {
+                    self.vault_dir = ".".into();
+                }
+            }
+        }
+        let vd = PathBuf::from(self.vault_dir.trim());
+        if !creating && !vd.is_dir() {
+            return self.set_status(S_BAD, "The vault folder does not exist. Leave it empty to open only the database, \
+                                            or choose 'Create new vault' to make one.");
         }
         if self.pw1.is_empty() || self.pw2.is_empty() {
             return self.set_status(S_BAD, "Password 1 and 2 are required.");
@@ -963,7 +993,6 @@ impl App {
                 self.index_path = p.to_string_lossy().into_owned();
             }
         }
-        let creating = self.creating;
         let creds = Creds::new(self.pw1.as_bytes(), self.pw2.as_bytes(), self.pw3.as_bytes());
         if creating {
             if *self.pw1 != *self.pw1b || *self.pw2 != *self.pw2b || *self.pw3 != *self.pw3b {
@@ -1006,17 +1035,38 @@ impl App {
                     tidy.push_str(&format!(" Note: {} file(s) in the vault folder could not be opened with these passwords; \
                                             run 'Check all files' in Maintenance.", probe.unreadable));
                 }
-                if !creds.has_pw3() || !idx.is_file() {
+                if !explicit_index && (!creds.has_pw3() || !idx.is_file()) {
                     let note = if !creds.has_pw3() { "without index (restore only)" } else { "no index found; a new one is made when you first encrypt" };
                     let ix = if creds.has_pw3() { Some(Index::create(&idx)?) } else { None };
                     return Ok((ix, format!("Vault opened, {note}.{tidy}")));
                 }
-                prog(0, 1, "Opening index…");
-                let ix = Index::open(&idx, &creds, &v1)?;
-                let msg = match ix.loaded_format {
-                    IndexFormat::V1 | IndexFormat::V2 => "Vault opened. This index uses an OLD format; it is saved in the new format (with a backup) when you save.",
-                    _ => "Vault opened.",
+                prog(0, 1, "Opening database…");
+                let mut ix = Index::open(&idx, &creds, &v1)?;
+                let old = matches!(ix.loaded_format, IndexFormat::V1 | IndexFormat::V2);
+                let mut msg = if probe.verified {
+                    "Vault opened.".to_string()
+                } else {
+                    format!("Database opened. There are no .vault files in {} (yet).", vd.display())
                 };
+                if old {
+                    // One-time conversion to the current format. The original stays as a backup.
+                    prog(0, 1, "Converting the old database to the new format…");
+                    let was_v1 = ix.loaded_format == IndexFormat::V1;
+                    match ops::upgrade_index(&mut ix, &creds, kdf) {
+                        Ok(up) => {
+                            msg = up.message();
+                            if was_v1 && !probe.verified {
+                                msg.push_str(" Note: this old database only checks password 3. Password 1 and 2 could not be \
+                                              checked because no old .vault files were found; if you made a typo in them, \
+                                              lock, and open the backup file instead.");
+                            }
+                        }
+                        Err(e) => {
+                            msg = format!("Database opened, but converting it to the new format failed: {e:#}. \
+                                           Nothing was changed on disk.");
+                        }
+                    }
+                }
                 Ok((Some(ix), format!("{msg}{tidy}")))
             })();
             match r {
@@ -1333,7 +1383,7 @@ impl App {
         let mut chosen: Option<PathBuf> = None;
         let title = match b.target {
             Target::VaultDir => "Choose the vault folder",
-            Target::IndexFile => "Choose or create the index file",
+            Target::IndexFile => "Choose the database (index) file",
             Target::Source => "Choose the folder to encrypt",
             Target::Dest => "Choose where restored files go",
             Target::AddToDossier => "Choose a file or folder to add to this dossier",
@@ -1376,6 +1426,7 @@ impl App {
             ui.separator();
             let mut go_to = None;
             let mut file_pick = None;
+            let mut file_dbl: Option<String> = None;
             let row_h = ui.text_style_height(&egui::TextStyle::Body) + 6.0;
             egui::ScrollArea::vertical().max_height(ui.available_height() - 90.0).auto_shrink([false, false])
                 .show_rows(ui, row_h, b.entries.len().max(1), |ui, range| {
@@ -1386,6 +1437,9 @@ impl App {
                     for (n, dir) in &b.entries[range] {
                         let label = if *dir { format!("📁  {n}") } else { format!("      {n}") };
                         let r = ui.add(egui::SelectableLabel::new(b.typed == *n && !dir, label));
+                        if r.double_clicked() && !*dir && b.target == Target::IndexFile {
+                            file_dbl = Some(n.clone());
+                        }
                         if r.clicked() {
                             if *dir {
                                 go_to = Some(b.cwd.join(n));
@@ -1397,6 +1451,9 @@ impl App {
                 });
             if let Some(p) = go_to {
                 b.go(p);
+            }
+            if let Some(n) = file_dbl {
+                chosen = Some(b.cwd.join(&n));
             }
             if let Some(n) = file_pick {
                 if b.target == Target::AddToDossier {
@@ -1448,8 +1505,15 @@ impl App {
             let s = p.to_string_lossy().into_owned();
             match target {
                 Target::VaultDir => {
+                    // Only replace the database path if it was empty or came from the
+                    // previous vault folder; a database chosen by hand is kept.
+                    let cur = PathBuf::from(self.index_path.trim());
+                    let auto = self.index_path.trim().is_empty()
+                        || (!self.vault_dir.trim().is_empty() && cur.parent() == Some(Path::new(self.vault_dir.trim())));
                     self.vault_dir = s;
-                    self.index_path = ops::find_index(&p).map(|i| i.to_string_lossy().into_owned()).unwrap_or_default();
+                    if auto {
+                        self.index_path = ops::find_index(&p).map(|i| i.to_string_lossy().into_owned()).unwrap_or_default();
+                    }
                 }
                 Target::IndexFile => self.index_path = s,
                 Target::Source => self.source = s,
@@ -1520,7 +1584,16 @@ impl App {
                 ui.selectable_value(&mut self.creating, true, RichText::new("  Create new vault  ").strong());
             });
             ui.add_space(8.0);
-            self.path_row(ui, "Vault folder", Target::VaultDir, Vp::Main, "folder with the .vault files");
+            if self.creating {
+                self.path_row(ui, "Vault folder", Target::VaultDir, Vp::Main, "folder with the .vault files");
+            } else {
+                self.path_row(ui, "Vault folder", Target::VaultDir, Vp::Main, "folder with the .vault files (optional)");
+                self.path_row(ui, "Database file", Target::IndexFile, Vp::Main, "index.db, also an old one (optional)");
+                hint(ui, "Choose a vault folder, a database file, or both. A database opens on its own, without any \
+                          .vault files. An old database (Android 0.1, Linux 0.4, Vault 0.5) is converted once to the new \
+                          format; names, notes, labels, file names and preview images are kept, and the original \
+                          stays next to it as a backup.");
+            }
             ui.add_space(6.0);
             let c = self.creating;
             pw_field(ui, "Password 1", &mut self.pw1, self.show_pw, c);
@@ -1548,7 +1621,9 @@ impl App {
             }
             ui.add_space(4.0);
             egui::CollapsingHeader::new("Advanced").default_open(self.show_advanced).show(ui, |ui| {
-                self.path_row(ui, "Index file", Target::IndexFile, Vp::Main, "empty = index.db in the vault folder");
+                if self.creating {
+                    self.path_row(ui, "Index file", Target::IndexFile, Vp::Main, "empty = index.db in the vault folder");
+                }
                 ui.horizontal(|ui| {
                     ui.add_sized([130.0, 24.0], egui::Label::new("Old v1 files"));
                     egui::ComboBox::from_id_source("v1").selected_text(match self.v1 {

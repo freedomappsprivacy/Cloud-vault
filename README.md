@@ -134,6 +134,10 @@ Anything you want to keep private for a long time, offline or in someone else's 
 - **Old files keep opening**: Android 0.1 / Linux 0.4 (v1) and Vault 0.5 (v2). Optional conversion
   to the current format, with the old files kept as backup. Regression tests use real files made by
   those versions.
+- **Open a database on its own**: on the unlock screen, pick just a database file (no vault folder,
+  no .vault files needed). An old database is converted once to the current format, keeping names,
+  categories, notes, labels, vault file names and preview images; the original stays next to it as
+  `<name>.v1-backup` or `<name>.v2-backup`. Command line: `vault convert-index <index.db>`.
 - **Check all files**: verifies every vault file without writing anything.
 - Portable: one AppImage or one binary, glibc 2.17+, X11 or Wayland, no root, works on hardened
   systems (`--appimage-extract-and-run` if FUSE is blocked).

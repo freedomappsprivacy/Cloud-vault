@@ -883,6 +883,55 @@ pub fn find_index(dir: &Path) -> Option<PathBuf> {
     c.into_iter().next()
 }
 
+/// What `upgrade_index` did.
+#[derive(Debug, Default)]
+pub struct IndexUpgrade {
+    /// Old format version (1 or 2), or None if the index was already current.
+    pub from: Option<u8>,
+    pub dossiers: usize,
+    pub files: usize,
+    pub thumbnails: i64,
+    /// Where the untouched original was kept.
+    pub backup: Option<PathBuf>,
+}
+
+impl IndexUpgrade {
+    pub fn message(&self) -> String {
+        match (self.from, &self.backup) {
+            (Some(v), Some(b)) => format!(
+                "Old database (format v{v}) converted once to the new format: {} dossier(s), {} vault file name(s) and {} preview \
+                 image(s) kept. The original is kept unchanged as {}.",
+                self.dossiers, self.files, self.thumbnails,
+                b.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+            _ => String::new(),
+        }
+    }
+}
+
+/// Converts an index that was opened in an old format (v1 / v2) to the
+/// current format on disk, once. Names, categories, notes, labels, vault file
+/// names, contents lists and preview images are all carried over (the
+/// conversion itself happens in memory in `Index::from_plain`). The original
+/// file is kept next to it as `<name>.v1-backup` / `<name>.v2-backup` and is
+/// never changed. Does nothing for an index that is already current.
+pub fn upgrade_index(ix: &mut Index, creds: &Creds, kdf: Kdf) -> Result<IndexUpgrade> {
+    use crate::index::IndexFormat;
+    let from = match ix.loaded_format {
+        IndexFormat::V1 => 1u8,
+        IndexFormat::V2 => 2u8,
+        _ => return Ok(IndexUpgrade::default()),
+    };
+    let ds = ix.dossiers()?;
+    let files = ds.iter().map(|d| d.files.len()).sum();
+    let (thumbnails, _) = ix.thumb_stats()?;
+    ix.save(creds, kdf).context("could not save the database in the new format (the original is unchanged)")?;
+    let n = ix.path.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "index".into());
+    let backup = ix.path.with_file_name(format!("{n}.v{from}-backup"));
+    // Prove the new file opens again with these passwords before reporting success.
+    Index::open(&ix.path, creds, &[]).context("the converted database could not be read back; the original is kept as a backup")?;
+    Ok(IndexUpgrade { from: Some(from), dossiers: ds.len(), files, thumbnails, backup: Some(backup) })
+}
+
 /// Removes half-written files (`.xxx.vault.part`) left by a crash.
 /// They are encrypted, but useless. Returns how many were removed.
 pub fn cleanup_parts(vault_dir: &Path) -> usize {
@@ -1004,6 +1053,8 @@ pub fn regular_file(p: &Path) -> bool {
 pub struct Probe {
     /// Files that could not be opened with these passwords while checking.
     pub unreadable: usize,
+    /// True if at least one vault file opened, so password 1 + 2 are known to be right.
+    pub verified: bool,
 }
 
 /// Checks password 1 + 2 when unlocking. Does not trust one single file: a
@@ -1014,7 +1065,7 @@ pub struct Probe {
 pub fn probe_passwords(vault_dir: &Path, creds: &Creds, v1: &[Kdf]) -> Result<Probe> {
     let mut files = list_vaults(vault_dir)?;
     if files.is_empty() {
-        return Ok(Probe { unreadable: 0 });
+        return Ok(Probe { unreadable: 0, verified: false });
     }
     // v3 first (fast, and warms the key cache), then old formats.
     files.sort_by_key(|f| std::cmp::Reverse(file_format(f)));
@@ -1036,7 +1087,7 @@ pub fn probe_passwords(vault_dir: &Path, creds: &Creds, v1: &[Kdf]) -> Result<Pr
                 new_salts.insert(h[18..50].to_vec());
                 let total = fs::metadata(f)?.len();
                 match crypto3::Reader::open(BufReader::new(fs::File::open(f)?), total, &creds.files) {
-                    Ok(_) => return Ok(Probe { unreadable }),
+                    Ok(_) => return Ok(Probe { unreadable, verified: true }),
                     Err(_) => unreadable += 1,
                 }
             }
@@ -1045,7 +1096,7 @@ pub fn probe_passwords(vault_dir: &Path, creds: &Creds, v1: &[Kdf]) -> Result<Pr
                 let blob = fs::read(f)?;
                 let pw = creds.passwords();
                 match open_legacy(&blob, pw.pw1, pw.pw2, v1) {
-                    Ok(_) => return Ok(Probe { unreadable }),
+                    Ok(_) => return Ok(Probe { unreadable, verified: true }),
                     Err(_) => unreadable += 1,
                 }
             }
