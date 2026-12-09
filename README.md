@@ -144,9 +144,9 @@ Anything you want to keep private for a long time, offline or in someone else's 
 
 ## Start
 
-- `Vault-0.7.0-x86_64.AppImage`: double-click, or `./Vault-0.7.0-x86_64.AppImage`.
-  If FUSE is not allowed: `./Vault-0.7.0-x86_64.AppImage --appimage-extract-and-run`.
-- `vault-0.7.0-linux-x86_64`: the same program as a single file; `chmod +x` and run.
+- `Vault-0.7.1-x86_64.AppImage`: double-click, or `./Vault-0.7.1-x86_64.AppImage`.
+  If FUSE is not allowed: `./Vault-0.7.1-x86_64.AppImage --appimage-extract-and-run`.
+- `vault-0.7.1-linux-x86_64`: the same program as a single file; `chmod +x` and run.
 - `vault --help` shows the command line (encrypt, decrypt, verify, convert, list, info).
 
 ## Folder layout
@@ -184,7 +184,7 @@ processor cores at once.
 That makes Vault work the same on live systems that run from memory (Tails, Kali, Parrot, Kicksecure,
 Whonix, Qubes disposables, any live USB), where the home folder is in RAM:
 
-- Use the single-file program (`vault-0.7.0-linux-x86_64`) or the AppImage. If the AppImage does not
+- Use the single-file program (`vault-0.7.1-linux-x86_64`) or the AppImage. If the AppImage does not
   start (no FUSE), use `--appimage-extract-and-run` or the single file.
 - **Portable mode**: Settings > *Make portable*, or put an empty file `vault-settings.txt` next to
   the program. Settings are then kept there instead of in the home folder (which a live system
