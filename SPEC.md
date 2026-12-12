@@ -15,7 +15,7 @@ on disk; a weak password; physical access to RAM of a running, unlocked session.
 
 | Purpose | Primitive |
 |---|---|
-| Password hashing | Argon2id v1.3. Standard: 256 MiB, 3 passes, 4 lanes. Paranoid: 1 GiB, 4 passes, 4 lanes |
+| Password hashing | Argon2id v1.3. Lite (default): 64 MiB, 3 passes, 4 lanes. Standard: 256 MiB, 3 passes, 4 lanes. Paranoid: 1 GiB, 4 passes, 4 lanes |
 | Key derivation | HKDF with SHA3-256 |
 | Ciphers (cascade) | AES-256-GCM, then XChaCha20, then Serpent-256 in CTR mode |
 | Authentication | HMAC-SHA3-512, encrypt-then-MAC, constant-time compare |
@@ -86,9 +86,11 @@ Byte-level details (needed to re-implement; checked by the independent reader in
 - **XChaCha20**: standard (HChaCha20 on the first 16 nonce bytes, then ChaCha20 with a 32-bit block
   counter starting at 0 and nonce `0u32 | last 8 nonce bytes`).
 - **HKDF**: RFC 5869 with HMAC-SHA3-256, salt = `file_salt`, IKM = master key.
-- **Argon2id** v1.3, output 32 bytes, no secret key or associated data. Only two settings are valid:
-  Standard (262144 KiB, 3, 4) and Paranoid (1048576 KiB, 4, 4). Anything else is refused before
-  Argon2 runs (a planted file cannot make unlocking slow or exhaust memory).
+- **Argon2id** v1.3, output 32 bytes, no secret key or associated data. Only three settings are valid:
+  Lite (65536 KiB, 3, 4; the default), Standard (262144 KiB, 3, 4) and Paranoid (1048576 KiB, 4, 4).
+  Anything else is refused before Argon2 runs (a planted file cannot make unlocking slow or exhaust
+  memory). Lite is light enough for live systems that run entirely from RAM with no swap (Tails and
+  similar); the setting is recorded in each file's header, so files always reopen with their own.
 - **Passwords**: NFC normalisation is only applied when a password contains a non-ASCII byte (ASCII is
   unchanged by NFC; this avoids secret-dependent branching for ASCII passwords).
 

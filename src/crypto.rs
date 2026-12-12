@@ -41,6 +41,11 @@ impl Kdf {
     pub const STANDARD: Kdf = Kdf { mem_kib: 262_144, iters: 3, lanes: 4 };
     /// "Paranoid" from the old apps: 1 GiB, 4 passes, 4 lanes.
     pub const PARANOID: Kdf = Kdf { mem_kib: 1_048_576, iters: 4, lanes: 4 };
+    /// "Lite": 64 MiB, 3 passes, 4 lanes. The default. Light enough to run on
+    /// live systems working entirely from RAM with no swap (Tails, Kali,
+    /// Whonix), while still far above common safe minimums. Same passes and
+    /// lanes as Standard, a quarter of the memory.
+    pub const LITE: Kdf = Kdf { mem_kib: 65_536, iters: 3, lanes: 4 };
 
     /// Only the settings this program writes are accepted (and a fast one for
     /// tests). A file asking for anything else was not made by Vault: refusing
@@ -51,7 +56,7 @@ impl Kdf {
         if *self == (Kdf { mem_kib: 65_536, iters: 1, lanes: 1 }) {
             return Ok(());
         }
-        if *self != Kdf::STANDARD && *self != Kdf::PARANOID {
+        if *self != Kdf::STANDARD && *self != Kdf::PARANOID && *self != Kdf::LITE {
             bail!("unknown key settings in file header ({} MiB, {} passes, {} lanes); not a file made by Vault",
                   self.mem_kib / 1024, self.iters, self.lanes);
         }

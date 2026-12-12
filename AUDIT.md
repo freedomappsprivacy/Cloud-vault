@@ -135,7 +135,7 @@ not see lanes mixing); key lengths 16..32 bytes against the reference crate. All
 | Attack | Before | Fix |
 |---|---|---|
 | Plant a junk `.vault` whose name sorts first: unlocking said "password 1 or 2 is wrong" although it was correct | worked | Unlock accepts the passwords as soon as any file opens; unreadable files are reported separately |
-| Plant a file asking for 2 GiB / 16 passes of Argon2: unlocking takes minutes or runs out of memory | allowed up to that limit | Only Standard and Paranoid are accepted; anything else is refused before Argon2 runs |
+| Plant a file asking for 2 GiB / 16 passes of Argon2: unlocking takes minutes or runs out of memory | allowed up to that limit | Only Lite, Standard and Paranoid are accepted; anything else is refused before Argon2 runs |
 
 **Independent implementation.** `tools/vault3_decrypt.py` was written from SPEC.md only (own
 Serpent from the original paper's description, Python's Argon2, AES-GCM, ChaCha20). It decrypts the

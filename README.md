@@ -110,8 +110,8 @@ Anything you want to keep private for a long time, offline or in someone else's 
   Symmetric only, so no known quantum attack breaks it (Grover's algorithm halves the strength:
   256-bit keys stay at 128 bits).
 - **All passwords together.** Files use one key derived from password 1 + 2 with Argon2id
-  (256 MB or 1 GB of memory per guess). The index uses passwords 1 + 2 + 3. An attacker has to guess
-  them all at the same time.
+  (64 MB of memory per guess by default, or 256 MB / 1 GB if you pick a heavier setting). The index
+  uses passwords 1 + 2 + 3. An attacker has to guess them all at the same time.
 - **Encrypted index** (SQLite, compressed, only ever in memory): categories, dossiers, labels, notes,
   contents of each vault file, preview photo. Table and card views, search, zoom, its own window.
 - **Full file names with a copy button**, to find a vault file on your PC or in the cloud.
@@ -178,8 +178,8 @@ Encrypting and restoring are fully streamed: source files go through 7z and the 
 into the vault file, and restoring reads the 7z archive straight out of the vault file, checking and
 decrypting one 1 MiB block at a time. Nothing unencrypted is ever written to a temp file, and memory
 use stays at a few MiB for the data whatever the size (a 6 GB video is fine), plus the one-off key
-derivation (256 MiB, or 1 GiB with Paranoid, wiped right after). Blocks are processed on all
-processor cores at once.
+derivation (64 MiB by default, up to 256 MiB or 1 GiB on the heavier settings, wiped right after).
+Blocks are processed on all processor cores at once.
 
 That makes Vault work the same on live systems that run from memory (Tails, Kali, Parrot, Kicksecure,
 Whonix, Qubes disposables, any live USB), where the home folder is in RAM:

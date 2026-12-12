@@ -62,6 +62,7 @@ fn temp_env() -> TempCfg {
 fn kdf_from_env(var: &str) -> Result<Option<Kdf>> {
     Ok(match std::env::var(var).unwrap_or_default().to_lowercase().as_str() {
         "" | "auto" => None,
+        "lite" | "licht" | "live" => Some(Kdf::LITE),
         "standard" | "standaard" => Some(Kdf::STANDARD),
         "paranoid" | "paranoide" => Some(Kdf::PARANOID),
         o => bail!("unknown value {var}={o}"),
@@ -103,7 +104,7 @@ fn files_of(p: &Path) -> Result<Vec<PathBuf>> {
 }
 
 pub fn run(args: &[String]) -> Result<i32> {
-    let kdf = kdf_from_env("VAULT_KDF")?.unwrap_or(Kdf::STANDARD);
+    let kdf = kdf_from_env("VAULT_KDF")?.unwrap_or(Kdf::LITE);
     let v1 = ops::v1_order(kdf_from_env("VAULT_V1")?);
     let temp = temp_env();
     if let Some(n) = std::env::var("VAULT_INDEX_BACKUPS").ok().and_then(|v| v.parse::<usize>().ok()) {

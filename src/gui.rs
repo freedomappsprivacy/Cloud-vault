@@ -254,6 +254,40 @@ enum View {
     Cards,
 }
 
+/// Argon2id work factor for new files. The file records its own setting, so
+/// any choice always opens again later.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeyStrength {
+    Lite,
+    Standard,
+    Paranoid,
+}
+
+impl KeyStrength {
+    fn kdf(self) -> Kdf {
+        match self {
+            KeyStrength::Lite => Kdf::LITE,
+            KeyStrength::Standard => Kdf::STANDARD,
+            KeyStrength::Paranoid => Kdf::PARANOID,
+        }
+    }
+    fn as_str(self) -> &'static str {
+        match self {
+            KeyStrength::Lite => "lite",
+            KeyStrength::Standard => "standard",
+            KeyStrength::Paranoid => "paranoid",
+        }
+    }
+    fn parse(s: &str) -> Option<Self> {
+        match s {
+            "lite" => Some(KeyStrength::Lite),
+            "standard" => Some(KeyStrength::Standard),
+            "paranoid" => Some(KeyStrength::Paranoid),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SortCol {
     Name,
@@ -423,7 +457,7 @@ pub struct App {
     recover_text: Zeroizing<String>,
     past: std::collections::HashSet<String>,
     only_past: bool,
-    paranoid: bool,
+    strength: KeyStrength,
     thumb_px: u32,
     temp: TempCfg,
     dark: bool,
@@ -588,7 +622,7 @@ impl App {
             recover_text: Default::default(),
             past: Default::default(),
             only_past: false,
-            paranoid: false,
+            strength: KeyStrength::Lite,
             thumb_px: crate::thumbs::ThumbCfg::DEFAULT.px,
             temp: TempCfg::default(),
             dark: true,
@@ -690,8 +724,15 @@ impl App {
                     self.index_backups = v.parse().unwrap_or(3).clamp(1, crate::index::MAX_BACKUPS);
                     crate::index::set_keep_backups(self.index_backups);
                 }
-                "paranoid" => self.paranoid = v == "yes",
-                "paranoide" => self.paranoid = v == "ja",
+                "strength" => {
+                    if let Some(s) = KeyStrength::parse(v) {
+                        self.strength = s;
+                    }
+                }
+                // Legacy settings from before the Lite default: keep the old
+                // effective choice (Standard 256 MiB, or Paranoid 1 GiB).
+                "paranoid" => self.strength = if v == "yes" { KeyStrength::Paranoid } else { KeyStrength::Standard },
+                "paranoide" => self.strength = if v == "ja" { KeyStrength::Paranoid } else { KeyStrength::Standard },
                 "thumb_px" | "foto_px" => self.thumb_px = v.parse().unwrap_or(96).min(256),
                 "temp_mode" => self.temp.mode = TempMode::parse(v),
                 "temp_dir" if !v.is_empty() => self.temp.dir = PathBuf::from(from_stored(v)),
@@ -716,10 +757,10 @@ impl App {
             let _ = pack::mkdirs_private(d);
         }
         let t = format!(
-            "vault_dir={}\nindex={}\nrestore_dir={}\nlock_minutes={}\nparanoid={}\nthumb_px={}\ntemp_mode={}\ntemp_dir={}\n\
+            "vault_dir={}\nindex={}\nrestore_dir={}\nlock_minutes={}\nstrength={}\nthumb_px={}\ntemp_mode={}\ntemp_dir={}\n\
              theme={}\nui_scale={:.2}\nindex_zoom={:.2}\nindex_view={}\nindex_window={}\nindex_backups={}\n",
             to_stored(&self.vault_dir), to_stored(&self.index_path), to_stored(&self.dest), self.lock_minutes,
-            if self.paranoid { "yes" } else { "no" }, self.thumb_px,
+            self.strength.as_str(), self.thumb_px,
             self.temp.mode.as_str(), to_stored(&self.temp.dir.display().to_string()), if self.dark { "dark" } else { "light" }, self.ui_scale, self.zoom,
             if self.view == View::Cards { "cards" } else { "table" }, if self.pop_out { "yes" } else { "no" }, self.index_backups
         );
@@ -735,7 +776,7 @@ impl App {
     }
 
     fn kdf(&self) -> Kdf {
-        if self.paranoid { Kdf::PARANOID } else { Kdf::STANDARD }
+        self.strength.kdf()
     }
 
     fn thumb_cfg(&self) -> crate::thumbs::ThumbCfg {
@@ -2651,10 +2692,11 @@ impl App {
         ui.add_space(8.0);
         card(ui, |ui| {
             section(ui, "Key strength for new files");
-            let old = self.paranoid;
-            ui.radio_value(&mut self.paranoid, false, "Standard: Argon2id 256 MB (about 1 second, once per session)");
-            ui.radio_value(&mut self.paranoid, true, "Paranoid: Argon2id 1 GB (a few seconds; needs 1 GB free memory)");
-            if old != self.paranoid {
+            let old = self.strength;
+            ui.radio_value(&mut self.strength, KeyStrength::Lite, "Lite: Argon2id 64 MB (fast; works on live systems that run from RAM, like Tails). Default.");
+            ui.radio_value(&mut self.strength, KeyStrength::Standard, "Standard: Argon2id 256 MB (about 1 second, once per session)");
+            ui.radio_value(&mut self.strength, KeyStrength::Paranoid, "Paranoid: Argon2id 1 GB (a few seconds; needs 1 GB free memory)");
+            if old != self.strength {
                 self.save_settings();
             }
             hint(ui, "This is how much work every password guess costs an attacker. Files record their own setting, so both always open.");
@@ -2926,7 +2968,11 @@ impl eframe::App for App {
                                 badge(ui, "index saved", p.good);
                             }
                         }
-                        badge(ui, if self.paranoid { "paranoid keys" } else { "standard keys" }, p.muted);
+                        badge(ui, match self.strength {
+                            KeyStrength::Lite => "lite keys",
+                            KeyStrength::Standard => "standard keys",
+                            KeyStrength::Paranoid => "paranoid keys",
+                        }, p.muted);
                     });
                 });
             });
@@ -3021,7 +3067,7 @@ impl eframe::App for App {
         // Last resort (e.g. window killed while unsaved): save synchronously.
         if self.unlocked && self.dirty() && self.rollback.is_none() {
             if let (Some(c), Some(ix)) = (self.creds.clone(), self.index.as_mut()) {
-                let _ = ix.save(&c, if self.paranoid { Kdf::PARANOID } else { Kdf::STANDARD });
+                let _ = ix.save(&c, self.strength.kdf());
             }
         }
         if self.unlocked {
